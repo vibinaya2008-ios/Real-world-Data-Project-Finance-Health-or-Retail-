@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stock Market Analysis Dashboard — Tech Sector 2025–2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f9f8f5;
+    --surface: #ffffff;
+    --surface2: #f2f1ed;
+    --border: rgba(0,0,0,0.10);
+    --border2: rgba(0,0,0,0.18);
+    --text: #18181a;
+    --text2: #5a5a60;
+    --text3: #9a9a9f;
+    --radius-md: 8px;
+    --radius-lg: 14px;
+    --radius-xl: 20px;
+    --blue: #2563EB;
+    --green: #16a34a;
+    --amber: #d97706;
+    --red: #dc2626;
+    --purple: #7c3aed;
+    --teal: #0d9488;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111113;
+      --surface: #1c1c1f;
+      --surface2: #252528;
+      --border: rgba(255,255,255,0.09);
+      --border2: rgba(255,255,255,0.16);
+      --text: #f0efeb;
+      --text2: #a0a0a8;
+      --text3: #606068;
+    }
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Georgia', 'Times New Roman', serif; min-height: 100vh; padding: 0; }
+
+  /* Header */
+  .header { background: var(--surface); border-bottom: 0.5px solid var(--border); padding: 2rem 2.5rem 1.5rem; }
+  .header-top { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem; }
+  .header-eyebrow { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); font-family: 'Courier New', monospace; margin-bottom: .4rem; }
+  .header-title { font-size: 28px; font-weight: 400; color: var(--text); letter-spacing: -.01em; line-height: 1.2; }
+  .header-title strong { font-weight: 700; }
+  .header-sub { font-size: 14px; color: var(--text2); margin-top: .4rem; font-family: 'Courier New', monospace; }
+  .header-badge { font-size: 11px; font-family: 'Courier New', monospace; padding: 5px 12px; border: 0.5px solid var(--border2); border-radius: 999px; color: var(--text2); white-space: nowrap; }
+
+  /* Metrics bar */
+  .metrics-bar { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; }
+  .metric { background: var(--surface2); border-radius: var(--radius-md); padding: .9rem 1.1rem; }
+  .metric-label { font-size: 11px; font-family: 'Courier New', monospace; letter-spacing: .06em; text-transform: uppercase; color: var(--text3); margin-bottom: 5px; }
+  .metric-value { font-size: 21px; font-weight: 700; font-family: 'Courier New', monospace; color: var(--text); line-height: 1; }
+  .metric-sub { font-size: 11px; font-family: 'Courier New', monospace; margin-top: 4px; }
+  .up { color: #16a34a; } .dn { color: #dc2626; }
+
+  /* Main layout */
+  .main { display: grid; grid-template-columns: 220px 1fr; gap: 0; min-height: calc(100vh - 160px); }
+  .sidebar { background: var(--surface); border-right: 0.5px solid var(--border); padding: 1.5rem 1.25rem; }
+  .sidebar-section { margin-bottom: 2rem; }
+  .sidebar-label { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); font-family: 'Courier New', monospace; margin-bottom: .75rem; padding-bottom: .5rem; border-bottom: 0.5px solid var(--border); }
+  .stock-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: .6rem .75rem; border-radius: var(--radius-md); border: 0.5px solid transparent; background: transparent; cursor: pointer; text-align: left; margin-bottom: 4px; transition: all .15s; color: var(--text2); font-family: 'Courier New', monospace; font-size: 13px; }
+  .stock-btn:hover { background: var(--surface2); border-color: var(--border); }
+  .stock-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .stock-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .stock-ticker { font-weight: 700; font-size: 13px; }
+  .stock-name { font-size: 11px; opacity: .7; }
+  .stat-row { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 0.5px solid var(--border); font-size: 12px; }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-key { color: var(--text3); font-family: 'Courier New', monospace; }
+  .stat-val { font-family: 'Courier New', monospace; font-weight: 700; color: var(--text); }
+
+  /* Content */
+  .content { padding: 1.5rem 2rem; background: var(--bg); overflow: auto; }
+  .section-title { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--text3); font-family: 'Courier New', monospace; margin-bottom: 1rem; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content: ''; flex: 1; height: 0.5px; background: var(--border); }
+  .card { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+  .card-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 2px; letter-spacing: -.01em; }
+  .card-sub { font-size: 12px; color: var(--text3); font-family: 'Courier New', monospace; margin-bottom: 1rem; }
+  .chart-wrap { position: relative; width: 100%; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text2); font-family: 'Courier New', monospace; }
+  .leg-sq { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* Forecast table */
+  .ftable { width: 100%; border-collapse: collapse; font-size: 12px; font-family: 'Courier New', monospace; }
+  .ftable th { text-align: left; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--text3); padding: 6px 8px; border-bottom: 0.5px solid var(--border2); font-weight: 500; }
+  .ftable td { padding: 9px 8px; border-bottom: 0.5px solid var(--border); color: var(--text); vertical-align: middle; }
+  .ftable tr:last-child td { border-bottom: none; }
+  .ftable tr:hover td { background: var(--surface2); }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 999px; font-weight: 700; font-family: 'Courier New', monospace; }
+  .badge-g { background: #dcfce7; color: #166534; }
+  .badge-r { background: #fee2e2; color: #991b1b; }
+  .badge-b { background: #dbeafe; color: #1e40af; }
+  .conf-track { height: 4px; border-radius: 2px; background: var(--border2); overflow: hidden; margin-top: 3px; }
+  .conf-fill { height: 100%; border-radius: 2px; }
+
+  /* Insights */
+  .insight-item { display: flex; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--border); font-size: 13px; color: var(--text2); line-height: 1.6; align-items: flex-start; }
+  .insight-item:last-child { border-bottom: none; }
+  .insight-tag { font-size: 10px; font-family: 'Courier New', monospace; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-md); white-space: nowrap; margin-top: 2px; flex-shrink: 0; }
+  .tag-bull { background: #dcfce7; color: #166534; }
+  .tag-risk { background: #fee2e2; color: #991b1b; }
+  .tag-sig  { background: #dbeafe; color: #1e40af; }
+  .tag-note { background: #fef9c3; color: #854d0e; }
+
+  /* Footer */
+  .footer { background: var(--surface); border-top: 0.5px solid var(--border); padding: 1rem 2.5rem; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text3); font-family: 'Courier New', monospace; }
+
+  @media (max-width: 768px) {
+    .main { grid-template-columns: 1fr; }
+    .sidebar { border-right: none; border-bottom: 0.5px solid var(--border); }
+    .metrics-bar { grid-template-columns: repeat(2, 1fr); }
+    .two-col, .three-col { grid-template-columns: 1fr; }
+    .header { padding: 1.25rem; }
+    .content { padding: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="header-eyebrow">Real-World Data Project · Finance Domain</div>
+      <div class="header-title"><strong>Stock Market</strong> Analysis Dashboard</div>
+      <div class="header-sub">End-to-end EDA + Predictive Modeling · Tech Sector · May 2025 – May 2026</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
+      <span class="header-badge">5 Stocks</span>
+      <span class="header-badge">~250 Trading Days</span>
+      <span class="header-badge">Synthetic OHLCV Data</span>
+    </div>
+  </div>
+  <div class="metrics-bar" id="metricsBar"></div>
+</div>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Select Stock</div>
+      <div id="stockNav"></div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Stock Stats</div>
+      <div id="stockStats"></div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <div class="section-title">Price History &amp; Technical Indicators</div>
+    <div class="card">
+      <div class="card-title">Close Price with Moving Averages</div>
+      <div class="card-sub">Last 60 trading days · 20-day &amp; 50-day SMA overlays</div>
+      <div class="legend">
+        <div class="legend-item"><span class="leg-sq" id="leg-price"></span>Close Price</div>
+        <div class="legend-item"><span class="leg-sq" style="background:#d97706"></span>20-day MA</div>
+        <div class="legend-item"><span class="leg-sq" style="background:#dc2626"></span>50-day MA</div>
+      </div>
+      <div class="chart-wrap" style="height:280px"><canvas id="priceChart" role="img" aria-label="Line chart showing stock close price with 20-day and 50-day moving averages"></canvas></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Volume Analysis</div>
+        <div class="card-sub">Daily trading volume (millions) · last 40 days</div>
+        <div class="chart-wrap" style="height:190px"><canvas id="volChart" role="img" aria-label="Bar chart of daily trading volume in millions"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Daily Return Distribution</div>
+        <div class="card-sub">Histogram of daily % returns · full history</div>
+        <div class="chart-wrap" style="height:190px"><canvas id="distChart" role="img" aria-label="Histogram showing the distribution of daily percentage returns"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Rolling Volatility (30-day Annualised)</div>
+      <div class="card-sub">Standard deviation of returns × √252 — identifies market stress periods</div>
+      <div class="chart-wrap" style="height:180px"><canvas id="voltyChart" role="img" aria-label="Line chart of rolling 30-day annualised volatility"></canvas></div>
+    </div>
+
+    <div class="section-title">Portfolio-Level Analysis</div>
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Return Correlation Heatmap</div>
+        <div class="card-sub">Pairwise daily-return correlations across 5 stocks</div>
+        <div class="chart-wrap" style="height:210px"><canvas id="corrChart" role="img" aria-label="Scatter heatmap showing return correlations between all five stocks"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Risk vs. Return</div>
+        <div class="card-sub">Annualised return (Y) vs. annualised volatility (X)</div>
+        <div class="chart-wrap" style="height:210px"><canvas id="scatterChart" role="img" aria-label="Scatter plot of annualised risk versus annualised return for each stock"></canvas></div>
+      </div>
+    </div>
+
+    <div class="section-title">Predictive Modeling · 30-Day Forecast</div>
+    <div class="card">
+      <div class="card-title">Price Forecast — Linear Trend Regression</div>
+      <div class="card-sub">Trailing slope model on last 40 days · 95% confidence band widens as 1.96 × σ × √t</div>
+      <div class="legend">
+        <div class="legend-item"><span class="leg-sq" id="leg-hist"></span>Historical</div>
+        <div class="legend-item"><span class="leg-sq" style="background:#16a34a"></span>Forecast</div>
+        <div class="legend-item"><span class="leg-sq" style="background:#86efac;opacity:.7"></span>95% Confidence Band</div>
+      </div>
+      <div class="chart-wrap" style="height:280px"><canvas id="forecastChart" role="img" aria-label="Line chart showing historical prices and 30-day forward forecast with confidence interval"></canvas></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title">Forecast Targets — All Stocks</div>
+        <div class="card-sub">Model price targets for next 30 trading days</div>
+        <table class="ftable" id="forecastTable"></table>
+      </div>
+      <div class="card">
+        <div class="card-title">Automated Insights</div>
+        <div class="card-sub">Data-driven findings from EDA + model output</div>
+        <div id="insightList"></div>
+      </div>
+    </div>
+
+    <div class="section-title">Model Methodology</div>
+    <div class="card">
+      <div class="card-title">Approach Summary</div>
+      <div class="card-sub">How this analysis was constructed</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;font-size:13px;color:var(--text2);line-height:1.7;font-family:'Courier New',monospace">
+        <div>
+          <div style="font-weight:700;color:var(--text);margin-bottom:6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase">Data Generation</div>
+          Synthetic OHLCV data with per-stock drift (μ) and volatility (σ) parameters. ~250 weekday trading days generated via geometric Brownian motion approximation.
+        </div>
+        <div>
+          <div style="font-weight:700;color:var(--text);margin-bottom:6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase">EDA Methods</div>
+          SMA(20/50), daily log-return histogram, 30-day rolling annualised std dev, Pearson correlation matrix, Sharpe-proxy scatter (return/vol).
+        </div>
+        <div>
+          <div style="font-weight:700;color:var(--text);margin-bottom:6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase">Prediction Model</div>
+          OLS linear regression on trailing 40-day price window. Confidence intervals use σ of daily returns × √t × 1.96. Horizon: 30 trading days.
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">
+  <span>Stock Market Analysis Dashboard · Tech Sector · 2025–2026</span>
+  <span>Data Science Project · Synthetic Dataset · Educational Use</span>
+</div>
+
+<script>
+const STOCKS = {
+  AAPL: { name: 'Apple',     color: '#2563EB', start: 172  },
+  MSFT: { name: 'Microsoft', color: '#16a34a', start: 415  },
+  GOOGL:{ name: 'Alphabet',  color: '#d97706', start: 158  },
+  NVDA: { name: 'NVIDIA',    color: '#dc2626', start: 875  },
+  META: { name: 'Meta',      color: '#7c3aed', start: 510  }
+};
+const KEYS = Object.keys(STOCKS);
+let active = 'AAPL';
+let charts = {};
+
+function seededRand(seed) {
+  let s = seed;
+  return () => { s = (s * 1664525 + 1013904223) & 0xffffffff; return (s >>> 0) / 4294967296; };
+}
+
+function genPrices(start, days, seed, trend) {
+  const rand = seededRand(seed);
+  const prices = [start], vols = [], dates = [];
+  const base = new Date(2025, 4, 1);
+  for (let i = 0; i < days; i++) {
+    const d = new Date(base); d.setDate(base.getDate() + i);
+    if (d.getDay() === 0 || d.getDay() === 6) continue;
+    dates.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+    const r = (rand() - 0.47) * 0.028 + trend;
+    prices.push(+(prices[prices.length-1] * (1 + r)).toFixed(2));
+    vols.push(+(rand() * 80 + 20).toFixed(1));
+  }
+  return { prices: prices.slice(1), dates, vols };
+}
+
+const cfgs = { AAPL:[42,0.0003], MSFT:[77,0.0004], GOOGL:[13,0.0002], NVDA:[88,0.0009], META:[55,0.0005] };
+const DATA = {};
+KEYS.forEach((k,i) => {
+  const [seed, trend] = cfgs[k];
+  DATA[k] = genPrices(STOCKS[k].start, 280, seed + i*99, trend);
+});
+
+function sma(arr, p) { return arr.map((_,i) => i < p-1 ? null : +(arr.slice(i-p+1,i+1).reduce((a,b)=>a+b,0)/p).toFixed(2)); }
+function rets(arr) { return arr.slice(1).map((v,i) => +((v-arr[i])/arr[i]*100).toFixed(3)); }
+function stddev(arr) { const m = arr.reduce((a,b)=>a+b,0)/arr.length; return Math.sqrt(arr.map(x=>(x-m)**2).reduce((a,b)=>a+b,0)/arr.length); }
+function rollStd(arr, w) { return arr.map((_,i) => i < w ? null : +(stddev(arr.slice(i-w,i))*Math.sqrt(252)*100).toFixed(1)); }
+function linReg(ys) {
+  const n = ys.length, mx = (n-1)/2, my = ys.reduce((a,b)=>a+b)/n;
+  const xs = Array.from({length:n},(_,i)=>i);
+  const num = xs.reduce((s,x,i)=>s+(x-mx)*(ys[i]-my),0);
+  const den = xs.reduce((s,x)=>s+(x-mx)**2,0);
+  const slope = num/den;
+  return { slope, intercept: my - slope*mx };
+}
+
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function renderMetrics() {
+  document.getElementById('metricsBar').innerHTML = KEYS.map(k => {
+    const p = DATA[k].prices, last = p[p.length-1], chg = +((last - p[0])/p[0]*100).toFixed(1);
+    return `<div class="metric">
+      <div class="metric-label">${k}</div>
+      <div class="metric-value">$${last.toFixed(0)}</div>
+      <div class="metric-sub ${chg>=0?'up':'dn'}">${chg>=0?'+':''}${chg}% YTD</div>
+    </div>`;
+  }).join('');
+}
+
+function renderNav() {
+  document.getElementById('stockNav').innerHTML = KEYS.map(k =>
+    `<button class="stock-btn ${k===active?'active':''}" onclick="switchStock('${k}')">
+      <span class="stock-dot" style="background:${STOCKS[k].color}"></span>
+      <span><div class="stock-ticker">${k}</div><div class="stock-name">${STOCKS[k].name}</div></span>
+    </button>`).join('');
+}
+
+function renderStats() {
+  const k = active, p = DATA[k].prices, r = rets(p);
+  const vol = +(stddev(r)*Math.sqrt(252)*100).toFixed(1);
+  const mu  = +(r.reduce((a,b)=>a+b,0)/r.length*252).toFixed(1);
+  const sharpe = +(mu/vol).toFixed(2);
+  const max = Math.max(...p), min = Math.min(...p);
+  const ytd = +((p[p.length-1]-p[0])/p[0]*100).toFixed(1);
+  document.getElementById('stockStats').innerHTML = [
+    ['Current', '$'+p[p.length-1].toFixed(0)],
+    ['YTD Return', (ytd>=0?'+':'')+ytd+'%'],
+    ['Ann. Vol', vol+'%'],
+    ['Ann. Return', (mu>=0?'+':'')+mu+'%'],
+    ['Sharpe', sharpe],
+    ['52W High', '$'+max.toFixed(0)],
+    ['52W Low', '$'+min.toFixed(0)],
+  ].map(([k,v])=>`<div class="stat-row"><span class="stat-key">${k}</span><span class="stat-val">${v}</span></div>`).join('');
+}
+
+function switchStock(k) {
+  active = k;
+  renderNav();
+  renderStats();
+  document.getElementById('leg-price').style.background = STOCKS[k].color;
+  document.getElementById('leg-hist').style.background = STOCKS[k].color;
+  renderPriceChart();
+  renderVolChart();
+  renderDistChart();
+  renderVoltyChart();
+  renderForecastChart();
+}
+
+function renderPriceChart() {
+  destroyChart('price');
+  const d = DATA[active], c = STOCKS[active].color;
+  const p = d.prices.slice(-60), lbl = d.dates.slice(-60);
+  charts.price = new Chart(document.getElementById('priceChart'), {
+    type: 'line',
+    data: { labels: lbl, datasets: [
+      { label: 'Close', data: p, borderColor: c, borderWidth: 2.5, pointRadius: 0, tension: .3, fill: false },
+      { label: '20d MA', data: sma(p,20), borderColor: '#d97706', borderWidth: 1.5, borderDash: [4,3], pointRadius: 0, tension: .3, fill: false },
+      { label: '50d MA', data: sma(p,50), borderColor: '#dc2626', borderWidth: 1.5, borderDash: [6,3], pointRadius: 0, tension: .3, fill: false }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { maxTicksLimit: 8, font: { size: 10, family: "'Courier New'" } } },
+                y: { ticks: { font: { size: 10, family: "'Courier New'" }, callback: v => '$'+v.toFixed(0) } } } }
+  });
+}
+
+function renderVolChart() {
+  destroyChart('vol');
+  const d = DATA[active], c = STOCKS[active].color;
+  charts.vol = new Chart(document.getElementById('volChart'), {
+    type: 'bar',
+    data: { labels: d.dates.slice(-40), datasets: [{ label: 'Volume (M)', data: d.vols.slice(-40), backgroundColor: c+'44', borderColor: c, borderWidth: 0.5 }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { maxTicksLimit: 6, font: { size: 10, family: "'Courier New'" } } },
+                y: { ticks: { font: { size: 10, family: "'Courier New'" } } } } }
+  });
+}
+
+function renderDistChart() {
+  destroyChart('dist');
+  const r = rets(DATA[active].prices);
+  const bins = Array.from({length:14},(_,i)=>-3.25+i*0.5);
+  const counts = new Array(bins.length).fill(0);
+  r.forEach(v => { const idx = Math.min(bins.length-1, Math.max(0, Math.floor((v+3.25)/0.5))); counts[idx]++; });
+  charts.dist = new Chart(document.getElementById('distChart'), {
+    type: 'bar',
+    data: { labels: bins.map(b=>b.toFixed(1)+'%'), datasets: [{ label: 'Freq', data: counts, backgroundColor: '#7c3aed44', borderColor: '#7c3aed', borderWidth: 0.5 }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { maxTicksLimit: 7, font: { size: 10, family: "'Courier New'" } } },
+                y: { ticks: { font: { size: 10, family: "'Courier New'" } } } } }
+  });
+}
+
+function renderVoltyChart() {
+  destroyChart('volty');
+  const r = rets(DATA[active].prices);
+  const rv = rollStd(r, 30);
+  charts.volty = new Chart(document.getElementById('voltyChart'), {
+    type: 'line',
+    data: { labels: DATA[active].dates.slice(1), datasets: [{ label: 'Ann. Vol %', data: rv, borderColor: '#dc2626', borderWidth: 1.5, pointRadius: 0, fill: { target: 'origin', above: '#dc262611' }, tension: .4 }] },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { maxTicksLimit: 8, font: { size: 10, family: "'Courier New'" } } },
+                y: { ticks: { font: { size: 10, family: "'Courier New'" }, callback: v => v+'%' } } } }
+  });
+}
+
+function renderCorrChart() {
+  destroyChart('corr');
+  const retMap = {};
+  KEYS.forEach(k => { retMap[k] = rets(DATA[k].prices); });
+  const corrs = KEYS.map(kr => KEYS.map(kc => {
+    const a = retMap[kr], b = retMap[kc], len = Math.min(a.length, b.length);
+    const ma = a.slice(0,len).reduce((s,v)=>s+v,0)/len, mb = b.slice(0,len).reduce((s,v)=>s+v,0)/len;
+    const num = a.slice(0,len).reduce((s,v,i)=>s+(v-ma)*(b[i]-mb),0);
+    const da = Math.sqrt(a.slice(0,len).reduce((s,v)=>s+(v-ma)**2,0));
+    const db = Math.sqrt(b.slice(0,len).reduce((s,v)=>s+(v-mb)**2,0));
+    return da&&db ? +(num/(da*db)).toFixed(2) : 0;
+  }));
+  charts.corr = new Chart(document.getElementById('corrChart'), {
+    type: 'scatter',
+    data: { datasets: KEYS.flatMap((kr,r)=>KEYS.map((kc,c)=>({
+      label: kr+'/'+kc, data:[{x:c,y:r}],
+      backgroundColor: corrs[r][c]>0.8?'#16a34a99':corrs[r][c]>0.5?'#d9770699':'#dc262655',
+      pointRadius: 17, pointHoverRadius: 17
+    })))},
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${KEYS[Math.round(ctx.raw.x)]}/${KEYS[Math.round(ctx.raw.y)]}: ${corrs[Math.round(ctx.raw.y)][Math.round(ctx.raw.x)]}` } } },
+      scales: { x: { min:-0.5, max:4.5, ticks: { callback: v=>KEYS[v]||'', font:{size:10,family:"'Courier New'"} } },
+                y: { min:-0.5, max:4.5, reverse: true, ticks: { callback: v=>KEYS[v]||'', font:{size:10,family:"'Courier New'"} } } } }
+  });
+}
+
+function renderScatterChart() {
+  destroyChart('scat');
+  const pts = KEYS.map(k => {
+    const r = rets(DATA[k].prices);
+    return { x: +(stddev(r)*Math.sqrt(252)*100).toFixed(1), y: +(r.reduce((a,b)=>a+b,0)/r.length*252).toFixed(1), label: k };
+  });
+  charts.scat = new Chart(document.getElementById('scatterChart'), {
+    type: 'scatter',
+    data: { datasets: pts.map((p,i)=>({ label: p.label, data:[{x:p.x,y:p.y}], backgroundColor: STOCKS[KEYS[i]].color+'cc', pointRadius: 9, pointHoverRadius: 11 })) },
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}  Vol:${ctx.raw.x}%  Ret:${ctx.raw.y}%` } } },
+      scales: { x: { title: { display: true, text: 'Volatility %', font:{size:11} }, ticks: { font:{size:10,family:"'Courier New'"} } },
+                y: { title: { display: true, text: 'Return %', font:{size:11} }, ticks: { font:{size:10,family:"'Courier New'"}, callback: v=>v+'%' } } } }
+  });
+}
+
+function renderForecastChart() {
+  destroyChart('forecast');
+  const hist = DATA[active].prices.slice(-60);
+  const histDates = DATA[active].dates.slice(-60);
+  const { slope, intercept } = linReg(hist);
+  const sigma = stddev(rets(hist)) * hist[hist.length-1] / 100;
+  const forecast = [], upper = [], lower = [], fDates = [];
+  let ld = new Date(2025, 4, 1); ld.setDate(ld.getDate()+350);
+  for (let i = 1; i <= 30; i++) {
+    ld.setDate(ld.getDate()+1);
+    if (ld.getDay()===0) ld.setDate(ld.getDate()+1);
+    if (ld.getDay()===6) ld.setDate(ld.getDate()+2);
+    fDates.push(ld.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+    const pred = intercept + slope*(hist.length+i);
+    forecast.push(+pred.toFixed(2));
+    const ci = 1.96 * sigma * Math.sqrt(i);
+    upper.push(+(pred+ci).toFixed(2));
+    lower.push(+(pred-ci).toFixed(2));
+  }
+  const allLbl = [...histDates, ...fDates];
+  const hPad = [...hist, ...Array(30).fill(null)];
+  const fPad = [...Array(60).fill(null), ...forecast];
+  const uPad = [...Array(60).fill(null), ...upper];
+  const lPad = [...Array(60).fill(null), ...lower];
+  const c = STOCKS[active].color;
+  charts.forecast = new Chart(document.getElementById('forecastChart'), {
+    type: 'line',
+    data: { labels: allLbl, datasets: [
+      { label: 'Historical', data: hPad, borderColor: c, borderWidth: 2.5, pointRadius: 0, tension: .3, fill: false },
+      { label: 'Forecast',   data: fPad, borderColor: '#16a34a', borderWidth: 2, borderDash: [5,3], pointRadius: 0, tension: .3, fill: false },
+      { label: 'Upper',      data: uPad, borderColor: 'transparent', pointRadius: 0, fill: '+1', backgroundColor: '#86efac33' },
+      { label: 'Lower',      data: lPad, borderColor: 'transparent', pointRadius: 0, fill: false }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { maxTicksLimit: 10, font:{size:10,family:"'Courier New'"} } },
+                y: { ticks: { font:{size:10,family:"'Courier New'"}, callback: v=>'$'+v.toFixed(0) } } } }
+  });
+}
+
+function renderForecastTable() {
+  const rows = KEYS.map(k => {
+    const p = DATA[k].prices, last = p[p.length-1];
+    const { slope } = linReg(p.slice(-40));
+    const target = +(last + slope*30).toFixed(2);
+    const chg = +((target-last)/last*100).toFixed(1);
+    const vol = +(stddev(rets(p))*Math.sqrt(252)*100).toFixed(0);
+    const conf = Math.max(30, Math.min(85, 85 - vol/2));
+    const bc = chg>=2?'badge-g':chg<=-1?'badge-r':'badge-b';
+    return `<tr>
+      <td style="font-weight:700;color:${STOCKS[k].color}">${k}</td>
+      <td>$${last.toFixed(0)}</td>
+      <td>$${target.toFixed(0)}</td>
+      <td><span class="badge ${bc}">${chg>=0?'+':''}${chg}%</span></td>
+      <td><div class="conf-track"><div class="conf-fill" style="width:${conf}%;background:${STOCKS[k].color}"></div></div><span style="font-size:10px;color:var(--text3)">${conf.toFixed(0)}%</span></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('forecastTable').innerHTML = `<thead><tr><th>Stock</th><th>Current</th><th>Target</th><th>Expected</th><th>Model Conf.</th></tr></thead><tbody>${rows}</tbody>`;
+}
+
+function renderInsights() {
+  const items = [];
+  KEYS.forEach(k => {
+    const p = DATA[k].prices, r = rets(p);
+    const vol = +(stddev(r)*Math.sqrt(252)*100).toFixed(0);
+    const ytd = +((p[p.length-1]-p[0])/p[0]*100).toFixed(1);
+    if (ytd > 30) items.push({ tag: 'BULL', cls: 'tag-bull', text: `${STOCKS[k].name} (${k}) is up ${ytd}% YTD — strongest performer in the group.` });
+    if (vol > 45) items.push({ tag: 'RISK', cls: 'tag-risk', text: `${k} shows elevated annualised volatility at ${vol}% — carries higher risk.` });
+    const ma20 = p.slice(-20).reduce((a,b)=>a+b)/20;
+    if (p[p.length-1] > ma20 * 1.02) items.push({ tag: 'SIGNAL', cls: 'tag-sig', text: `${k} is trading above its 20-day moving average — short-term bullish momentum.` });
+  });
+  const retMap = {};
+  KEYS.forEach(k => { retMap[k] = rets(DATA[k].prices); });
+  const [ka,kb] = ['AAPL','MSFT'], len = Math.min(retMap[ka].length, retMap[kb].length);
+  const ma = retMap[ka].slice(0,len).reduce((s,v)=>s+v,0)/len, mb = retMap[kb].slice(0,len).reduce((s,v)=>s+v,0)/len;
+  const num = retMap[ka].slice(0,len).reduce((s,v,i)=>s+(v-ma)*(retMap[kb][i]-mb),0);
+  const da = Math.sqrt(retMap[ka].slice(0,len).reduce((s,v)=>s+(v-ma)**2,0));
+  const db = Math.sqrt(retMap[kb].slice(0,len).reduce((s,v)=>s+(v-mb)**2,0));
+  const corr = (num/(da*db)).toFixed(2);
+  items.push({ tag: 'NOTE', cls: 'tag-note', text: `AAPL–MSFT return correlation is ${corr}. High co-movement limits diversification benefit when holding both.` });
+  document.getElementById('insightList').innerHTML = items.slice(0,6).map(i =>
+    `<div class="insight-item"><span class="insight-tag ${i.cls}">${i.tag}</span><span>${i.text}</span></div>`).join('');
+}
+
+// Init
+renderMetrics();
+renderNav();
+renderStats();
+document.getElementById('leg-price').style.background = STOCKS[active].color;
+document.getElementById('leg-hist').style.background = STOCKS[active].color;
+renderPriceChart();
+renderVolChart();
+renderDistChart();
+renderVoltyChart();
+renderCorrChart();
+renderScatterChart();
+renderForecastChart();
+renderForecastTable();
+renderInsights();
+</script>
+</body>
+</html>
